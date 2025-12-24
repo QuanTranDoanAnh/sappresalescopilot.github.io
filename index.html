@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SAP Presales Co-pilot | Prototype</title>
+    <style>
+        /* CSS Variables & Reset - mimicking Tailwind utility classes */
+        :root {
+            --primary: #008FD3; /* SAP Blue-ish */
+            --primary-dark: #005c8a;
+            --secondary: #f0f2f5;
+            --text-main: #333333;
+            --text-light: #666666;
+            --border: #e1e4e8;
+            --white: #ffffff;
+            --success: #28a745;
+            --warning: #ffc107;
+            --danger: #dc3545;
+            --font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: var(--font-family); background-color: var(--secondary); color: var(--text-main); height: 100vh; display: flex; overflow: hidden; }
+        
+        /* Typography */
+        h1, h2, h3 { font-weight: 600; color: #1a202c; }
+        h1 { font-size: 1.5rem; }
+        h2 { font-size: 1.25rem; margin-bottom: 1rem; }
+        h3 { font-size: 1rem; margin-bottom: 0.5rem; }
+        p { line-height: 1.5; margin-bottom: 1rem; color: var(--text-light); font-size: 0.95rem; }
+        small { font-size: 0.8rem; color: var(--text-light); }
+
+        /* Layout */
+        .app-container { display: flex; width: 100%; height: 100%; }
+        
+        /* Sidebar */
+        .sidebar { width: 260px; background: var(--white); border-right: 1px solid var(--border); display: flex; flex-direction: column; padding: 1.5rem 1rem; z-index: 10; }
+        .logo { font-size: 1.25rem; font-weight: 700; color: var(--primary); margin-bottom: 2rem; display: flex; align-items: center; gap: 0.5rem; }
+        .nav-item { padding: 0.75rem 1rem; border-radius: 0.5rem; cursor: pointer; color: var(--text-light); transition: all 0.2s; display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem; }
+        .nav-item:hover { background-color: var(--secondary); color: var(--primary); }
+        .nav-item.active { background-color: #ebf8ff; color: var(--primary); font-weight: 600; }
+        .user-profile { margin-top: auto; padding-top: 1rem; border-top: 1px solid var(--border); display: flex; align-items: center; gap: 0.75rem; }
+        .avatar { width: 32px; height: 32px; background: var(--primary); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: bold; }
+
+        /* Main Content */
+        .main-content { flex: 1; overflow-y: auto; padding: 2rem; position: relative; }
+        .view-section { display: none; max-width: 1200px; margin: 0 auto; animation: fadeIn 0.3s ease-out; }
+        .view-section.active { display: block; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Cards & Containers */
+        .card { background: var(--white); border-radius: 0.75rem; border: 1px solid var(--border); padding: 1.5rem; box-shadow: var(--shadow); margin-bottom: 1.5rem; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
+
+        /* Forms */
+        .form-group { margin-bottom: 1.25rem; }
+        label { display: block; font-size: 0.875rem; font-weight: 500; margin-bottom: 0.4rem; color: var(--text-main); }
+        input, select, textarea { width: 100%; padding: 0.625rem; border: 1px solid var(--border); border-radius: 0.375rem; font-size: 0.95rem; transition: border 0.2s; font-family: inherit; }
+        input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(0, 143, 211, 0.1); }
+        textarea { resize: vertical; min-height: 100px; }
+
+        /* Buttons */
+        .btn { padding: 0.625rem 1.25rem; border-radius: 0.375rem; font-weight: 500; cursor: pointer; border: none; font-size: 0.95rem; transition: all 0.2s; display: inline-flex; align-items: center; gap: 0.5rem; }
+        .btn-primary { background-color: var(--primary); color: white; }
+        .btn-primary:hover { background-color: var(--primary-dark); }
+        .btn-secondary { background-color: white; border: 1px solid var(--border); color: var(--text-main); }
+        .btn-secondary:hover { background-color: var(--secondary); }
+        .btn-full { width: 100%; justify-content: center; }
+
+        /* Tables */
+        .data-table { width: 100%; border-collapse: collapse; margin-top: 1rem; font-size: 0.9rem; }
+        .data-table th, .data-table td { text-align: left; padding: 0.75rem 1rem; border-bottom: 1px solid var(--border); }
+        .data-table th { background-color: #f8fafc; font-weight: 600; color: var(--text-light); }
+        .data-table tr:last-child td { border-bottom: none; }
+        
+        /* Tags */
+        .tag { display: inline-block; padding: 0.2rem 0.5rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; }
+        .tag-blue { background-color: #ebf8ff; color: #2b6cb0; }
+        .tag-green { background-color: #f0fff4; color: #2f855a; }
+        .tag-gray { background-color: #edf2f7; color: #4a5568; }
+
+        /* Simulation Specifics */
+        .loading-overlay { position: absolute; inset: 0; background: rgba(255,255,255,0.9); z-index: 50; display: none; align-items: center; justify-content: center; flex-direction: column; }
+        .spinner { width: 40px; height: 40px; border: 4px solid #f3f3f3; border-top: 4px solid var(--primary); border-radius: 50%; animation: spin 1s linear infinite; margin-bottom: 1rem; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        
+        .editable-area { border: 1px dashed var(--border); padding: 1rem; border-radius: 0.375rem; background: #fafafa; }
+        .editable-area:focus { border-color: var(--primary); background: white; outline: none; }
+
+        /* Estimator Controls */
+        .range-wrap { display: flex; align-items: center; gap: 1rem; }
+        input[type=range] { flex: 1; }
+
+        /* Toast */
+        .toast { position: fixed; bottom: 2rem; right: 2rem; background: #333; color: white; padding: 1rem 1.5rem; border-radius: 0.5rem; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); transform: translateY(150%); transition: transform 0.3s ease-out; z-index: 100; display: flex; align-items: center; gap: 0.75rem; }
+        .toast.show { transform: translateY(0); }
+        .toast-success { border-left: 4px solid var(--success); }
+
+        /* Stats Widget */
+        .stat-value { font-size: 2rem; font-weight: 700; color: var(--text-main); }
+        .stat-label { color: var(--text-light); font-size: 0.875rem; }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="logo">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+                SAP Co-pilot
+            </div>
+            <nav>
+                <div class="nav-item active" onclick="navigateTo('dashboard', this)">
+                    <span>🏠</span> Dashboard
+                </div>
+                <div class="nav-item" onclick="navigateTo('wizard', this)">
+                    <span>✨</span> New Proposal
+                </div>
+                <div class="nav-item" onclick="navigateTo('knowledge-base', this)">
+                    <span>📚</span> Knowledge Base
+                </div>
+                <div class="nav-item" onclick="navigateTo('settings', this)">
+                    <span>⚙️</span> Settings
+                </div>
+            </nav>
+            <div class="user-profile">
+                <div class="avatar">JS</div>
+                <div>
+                    <div style="font-weight: 600; font-size: 0.9rem;">John Smith</div>
+                    <div style="font-size: 0.75rem; color: var(--text-light);">Presales Consultant</div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            
+            <!-- Dashboard View -->
+            <section id="dashboard" class="view-section active">
+                <h1>Welcome back, John</h1>
+                <p>Here is an overview of your presales activities.</p>
+                
+                <div class="grid-3" style="margin-bottom: 2rem;">
+                    <div class="card">
+                        <div class="stat-value">12</div>
+                        <div class="stat-label">Proposals Generated (Oct)</div>
+                    </div>
+                    <div class="card">
+                        <div class="stat-value">45h</div>
+                        <div class="stat-label">Time Saved</div>
+                    </div>
+                    <div class="card">
+                        <div class="stat-value">94%</div>
+                        <div class="stat-label">Estimation Accuracy</div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2>Recent Proposals</h2>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Client</th>
+                                <th>Type</th>
+                                <th>Status</th>
+                                <th>Date</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Acme Corp</td>
+                                <td>S/4HANA Migration</td>
+                                <td><span class="tag tag-green">Approved</span></td>
+                                <td>Oct 24, 2023</td>
+                                <td><a href="#" style="color: var(--primary); text-decoration: none;">View</a></td>
+                            </tr>
+                            <tr>
+                                <td>Global Logistics Inc</td>
+                                <td>Rise with SAP</td>
+                                <td><span class="tag tag-blue">In Review</span></td>
+                                <td>Oct 22, 2023</td>
+                                <td><a href="#" style="color: var(--primary); text-decoration: none;">View</a></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Wizard View -->
+            <section id="wizard" class="view-section">
+                <div class="loading-overlay" id="loading-overlay">
+                    <div class="spinner"></div>
+                    <h3 id="loading-text">Analyzing RFP...</h3>
+                    <p id="loading-subtext">Querying Vector DB for similar projects</p>
+                </div>
+
+                <!-- Step 1: Context -->
+                <div id="step-1">
+                    <h1>Create New Proposal</h1>
+                    <div style="margin-bottom: 1.5rem; background: #ebf8ff; padding: 0.5rem 1rem; border-radius: 0.375rem; color: #005c8a; font-size: 0.9rem;">
+                        Step 1 of 3: Project Context
+                    </div>
+                    
+                    <div class="card">
+                        <div class="grid-2">
+                            <div class="form-group">
+                                <label>Client Name</label>
+                                <input type="text" id="inp-client" placeholder="e.g. Acme Corporation">
+                            </div>
+                            <div class="form-group">
+                                <label>Industry</label>
+                                <select id="inp-industry">
+                                    <option value="">Select Industry</option>
+                                    <option value="Manufacturing">Manufacturing</option>
+                                    <option value="Retail">Retail</option>
+                                    <option value="Utilities">Utilities</option>
+                                    <option value="Healthcare">Healthcare</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="grid-2">
+                            <div class="form-group">
+                                <label>Geography</label>
+                                <select id="inp-geo">
+                                    <option value="North America">North America</option>
+                                    <option value="EMEA">EMEA</option>
+                                    <option value="APAC">APAC</option>
+                                    <option value="LATAM">LATAM</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Project Type</label>
+                                <select id="inp-type">
+                                    <option value="S/4HANA Migration">S/4HANA Migration</option>
+                                    <option value="Rise with SAP">Rise with SAP</option>
+                                    <option value="CAR Implementation">CAR Implementation</option>
+                                    <option value="GRC Upgrade">GRC Upgrade</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div style="text-align: right;">
+                        <button class="btn btn-primary" onclick="goToStep(2)">Next: Technical Scope &rarr;</button>
+                    </div>
+                </div>
+
+                <!-- Step 2: Scope & RFP -->
+                <div id="step-2" style="display: none;">
+                    <h1>Create New Proposal</h1>
+                    <div style="margin-bottom: 1.5rem; background: #ebf8ff; padding: 0.5rem 1rem; border-radius: 0.375rem; color: #005c8a; font-size: 0.9rem;">
+                        Step 2 of 3: Technical Scope & Requirements
+                    </div>
+
+                    <div class="card">
+                        <div class="grid-2">
+                            <div class="form-group">
+                                <label>Legacy System</label>
+                                <input type="text" id="inp-legacy" placeholder="e.g. ECC 6.0 EHP7">
+                            </div>
+                            <div class="form-group">
+                                <label>Estimated User Count</label>
+                                <input type="number" id="inp-users" placeholder="e.g. 500">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>SAP Components (Select all that apply)</label>
+                            <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+                                <label><input type="checkbox" value="FICO"> FI/CO</label>
+                                <label><input type="checkbox" value="SD"> SD</label>
+                                <label><input type="checkbox" value="MM"> MM</label>
+                                <label><input type="checkbox" value="PP"> PP</label>
+                                <label><input type="checkbox" value="BW/4HANA"> BW/4HANA</label>
+                                <label><input type="checkbox" value="SuccessFactors"> SuccessFactors</label>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>RFP Text / Specific Requirements</label>
+                            <textarea id="inp-rfp" placeholder="Paste specific client requirements here for AI analysis..."></textarea>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; justify-content: space-between;">
+                        <button class="btn btn-secondary" onclick="goToStep(1)">&larr; Back</button>
+                        <button class="btn btn-primary" onclick="goToStep(3)">Next: Generate Proposal &rarr;</button>
+                    </div>
+                </div>
+
+                <!-- Step 3: Generation & Results -->
+                <div id="step-3" style="display: none;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                        <h1>Proposal Draft: <span id="res-client-name">Client</span></h1>
+                        <div>
+                            <button class="btn btn-secondary" onclick="goToStep(2)">Edit Inputs</button>
+                            <button class="btn btn-primary" onclick="exportDocument()">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                Export to Word
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid-2" style="grid-template-columns: 2fr 1.5fr;">
+                        
+                        <!-- Left: Content Generation -->
+                        <div>
+                            <div class="card">
+                                <h3>AI Generated Content (Editable)</h3>
+                                <p style="font-size: 0.8rem; margin-bottom: 0.5rem;">Based on RFP retrieval from Vector DB (Top 3 matches).</p>
+                                
+                                <div class="form-group">
+                                    <label>Executive Summary</label>
+                                    <div class="editable-area" id="out-summary" contenteditable="true"></div>
+                                </div>
+                                
+                                <div class="form-group">
+                                    <label>Proposed Solution Approach</label>
+                                    <div class="editable-area" id="out-solution" contenteditable="true"></div>
+                                </div>
+
+                                <div class="form-group">
+                                    <label>Key Risks & Mitigations</label>
+                                    <div class="editable-area" id="out-risks" contenteditable="true"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Right: Estimation Engine -->
+                        <div>
+                            <div class="card">
+                                <h3>Effort & Cost Estimator</h3>
+                                
+                                <div class="form-group">
+                                    <label>Complexity Adjustment</label>
+                                    <div class="range-wrap">
+                                        <span>Low</span>
+                                        <input type="range" id="inp-complexity" min="0.8" max="1.5" step="0.1" value="1.0" oninput="updateCalculations()">
+                                        <span>High</span>
+                                    </div>
+                                    <div style="text-align: right; font-size: 0.9rem; font-weight: bold; margin-top: 0.5rem;">Factor: <span id="disp-complexity">1.0</span>x</div>
+                                </div>
+
+                                <table class="data-table" id="est-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Role</th>
+                                            <th>Days</th>
+                                            <th>Rate ($)</th>
+                                            <th>Total</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="est-body">
+                                        <!-- JS Generated -->
+                                    </tbody>
+                                    <tfoot>
+                                        <tr style="background: #f8fafc; font-weight: bold;">
+                                            <td colspan="3" style="text-align: right;">Total Estimated Cost:</td>
+                                            <td id="est-total">$0</td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                                
+                                <div style="margin-top: 1rem; padding: 1rem; background: #fff3cd; border-radius: 0.375rem; font-size: 0.85rem; color: #856404;">
+                                    <strong>Pricing Manager Note:</strong> Rates are locked based on FY24 Rate Card.
+                                </div>
+                            </div>
+                            
+                            <div class="card">
+                                <h3>Sources / Citations</h3>
+                                <ul style="padding-left: 1.2rem; font-size: 0.9rem; color: var(--text-light);">
+                                    <li>Doc#2022-88 - Global Manufacturing S/4 Move (98% match)</li>
+                                    <li>Doc#2023-12 - Utilities ECC to S/4 (85% match)</li>
+                                    <li>Internal KB - Migration Best Practices v2.0</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Knowledge Base View -->
+            <section id="knowledge-base" class="view-section">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                    <h1>Knowledge Base Management</h1>
+                    <button class="btn btn-primary" onclick="document.getElementById('file-upload').click()">+ Upload Documents</button>
+                    <input type="file" id="file-upload" multiple style="display: none;" onchange="handleFileUpload(this)">
+                </div>
+
+                <div class="card">
+                    <div style="display: flex; gap: 1rem; margin-bottom: 1rem;">
+                        <input type="text" placeholder="Search proposals..." style="max-width: 300px;">
+                        <select style="max-width: 200px;">
+                            <option>All Types</option>
+                            <option>Proposal</option>
+                            <option>Whitepaper</option>
+                            <option>Case Study</option>
+                        </select>
+                    </div>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Document Name</th>
+                                <th>Type</th>
+                                <th>Upload Date</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>2023_Mfg_RFP_Response_Final.docx</td>
+                                <td><span class="tag tag-blue">Proposal</span></td>
+                                <td>Oct 15, 2023</td>
+                                <td><span class="tag tag-green">Vectorized</span></td>
+                                <td><button class="btn btn-secondary" style="padding: 0.2rem 0.5rem; font-size: 0.8rem;">Manage</button></td>
+                            </tr>
+                            <tr>
+                                <td>S4_HANA_Technical_Upgrade_v2.pptx</td>
+                                <td><span class="tag tag-blue">Deck</span></td>
+                                <td>Sep 28, 2023</td>
+                                <td><span class="tag tag-green">Vectorized</span></td>
+                                <td><button class="btn btn-secondary" style="padding: 0.2rem 0.5rem; font-size: 0.8rem;">Manage</button></td>
+                            </tr>
+                            <tr>
+                                <td>Legacy_Migration_Risks.pdf</td>
+                                <td><span class="tag tag-gray">Whitepaper</span></td>
+                                <td>Sep 10, 2023</td>
+                                <td><span class="tag tag-green">Vectorized</span></td>
+                                <td><button class="btn btn-secondary" style="padding: 0.2rem 0.5rem; font-size: 0.8rem;">Manage</button></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Settings View (Placeholder) -->
+            <section id="settings" class="view-section">
+                <h1>Settings</h1>
+                <div class="card">
+                    <h3>AI Configuration</h3>
+                    <div class="form-group">
+                        <label>Model Temperature</label>
+                        <input type="number" value="0.3" step="0.1" min="0" max="1">
+                        <small>Lower temperature for more deterministic technical output.</small>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast toast-success">
+        <span>✅</span> <span id="toast-msg">Action successful</span>
+    </div>
+
+    <script>
+        // --- State Management ---
+        const state = {
+            currentView: 'dashboard',
+            wizardStep: 1,
+            formData: {},
+            estimation: {
+                baseEffort: [], // loaded based on project type
+                roles: [
+                    { name: "Solution Architect", rate: 1800 },
+                    { name: "Senior Consultant", rate: 1450 },
+                    { name: "Junior Consultant", rate: 950 },
+                    { name: "Developer", rate: 1100 }
+                ]
+            }
+        };
+
+        // --- Navigation ---
+        function navigateTo(viewId, navElement) {
+            // Update UI Sidebar
+            if(navElement) {
+                document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+                navElement.classList.add('active');
+            }
+            
+            // Switch View
+            document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+            document.getElementById(viewId).classList.add('active');
+            state.currentView = viewId;
+        }
+
+        // --- Wizard Logic ---
+        function goToStep(step) {
+            if(step === 2) {
+                // Validate Step 1 (Simple)
+                const client = document.getElementById('inp-client').value;
+                if(!client) { showToast("Please enter a Client Name", true); return; }
+                state.formData.client = client;
+                state.formData.industry = document.getElementById('inp-industry').value;
+                state.formData.type = document.getElementById('inp-type').value;
+                state.formData.geo = document.getElementById('inp-geo').value;
+            }
+            if(step === 3) {
+                // Validate Step 2
+                const rfp = document.getElementById('inp-rfp').value;
+                state.formData.legacy = document.getElementById('inp-legacy').value;
+                state.formData.users = document.getElementById('inp-users').value;
+                state.formData.rfp = rfp;
+
+                // Trigger AI Generation
+                runAISimulation();
+            }
+
+            // Toggle visibility
+            document.getElementById('step-1').style.display = step === 1 ? 'block' : 'none';
+            document.getElementById('step-2').style.display = step === 2 ? 'block' : 'none';
+            document.getElementById('step-3').style.display = step === 3 ? 'block' : 'none';
+            state.wizardStep = step;
+        }
+
+        // --- Backend Simulation (Python/FastAPI Logic) ---
+        async function runAISimulation() {
+            const overlay = document.getElementById('loading-overlay');
+            const text = document.getElementById('loading-text');
+            const subtext = document.getElementById('loading-subtext');
+            
+            overlay.style.display = 'flex';
+
+            // Simulate Phases (FR-AI-01 to FR-AI-04)
+            text.innerText = "Querying Vector Database...";
+            subtext.innerText = "Finding top 5 similar past proposals using Embeddings...";
+            await wait(1500);
+
+            text.innerText = "Generative AI Processing...";
+            subtext.innerText = "Synthesizing Executive Summary and Solution Approach...";
+            await wait(1500);
+
+            text.innerText = "Calculating Effort Estimates...";
+            subtext.innerText = "Fetching historical benchmarks and applying rate cards...";
+            await wait(1000);
+
+            overlay.style.display = 'none';
+            
+            // Populate Results
+            populateResults();
+            updateCalculations();
+        }
+
+        function wait(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        function populateResults() {
+            // Template Engine Simulation
+            const d = state.formData;
+            document.getElementById('res-client-name').innerText = d.client;
+
+            // Mock Text Generation (FR-AI-02)
+            document.getElementById('out-summary').innerHTML = `
+                <strong>Executive Summary for ${d.client}</strong><br><br>
+                This proposal outlines a strategic roadmap for ${d.type} within the ${d.industry} sector. 
+                Leveraging our deep expertise in ${d.legacy || 'legacy SAP'} environments, ${d.client} can achieve 
+                significant operational efficiencies. Our approach utilizes the latest SAP S/4HANA best practices, 
+                ensuring a seamless transition for your ${d.users || 'estimated'} user base.
+                <br><br><i>Source: Derived from Doc#2022-88 (Similar Industry Profile)</i>
+            `;
+
+            document.getElementById('out-solution').innerHTML = `
+                <strong>Solution Approach</strong><br><br>
+                We propose a <strong>Greenfield / Brownfield hybrid</strong> approach:
+                <ul>
+                    <li>System Conversion of the current ECC landscape.</li>
+                    <li>Selective Data Transition for critical historical data.</li>
+                    <li>Deployment of Fiori 2.0 to enhance user experience across ${d.geo} operations.</li>
+                </ul>
+                <br>This solution addresses the specific requirement: "${d.rfp ? d.rfp.substring(0, 50) + '...' : 'Standard compliance'}".
+            `;
+
+            document.getElementById('out-risks').innerHTML = `
+                <strong>Key Risks</strong><br>
+                1. Data volume complexity in legacy tables.<br>
+                2. Integration with 3rd party logistics tools.<br>
+                <br>
+                <strong>Mitigation Strategy</strong><br>
+                Utilize SAP DMC (Data Migration Cockpit) early in the discovery phase to profile data volume and quality.
+            `;
+
+            // Set Base Effort for Mock Estimation (FR-EST-01)
+            // Randomly assigning base days for simulation
+            const days = [15, 40, 80, 25];
+            state.estimation.baseEffort = state.estimation.roles.map((role, idx) => ({
+                ...role,
+                baseDays: days[idx] || 10
+            }));
+        }
+
+        // --- Estimation Logic (FR-EST-02) ---
+        function updateCalculations() {
+            const factor = parseFloat(document.getElementById('inp-complexity').value);
+            document.getElementById('disp-complexity').innerText = factor.toFixed(1);
+            
+            const tbody = document.getElementById('est-body');
+            tbody.innerHTML = '';
+            
+            let grandTotal = 0;
+
+            state.estimation.baseEffort.forEach(role => {
+                const finalDays = Math.round(role.baseDays * factor);
+                const cost = finalDays * role.rate;
+                grandTotal += cost;
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${role.name}</td>
+                    <td>${finalDays}</td>
+                    <td>$${role.rate.toLocaleString()}</td>
+                    <td>$${cost.toLocaleString()}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            document.getElementById('est-total').innerText = '$' + grandTotal.toLocaleString();
+        }
+
+        // --- Knowledge Base Mock (FR-KB-01) ---
+        function handleFileUpload(input) {
+            if(input.files.length > 0) {
+                showToast(`Uploading ${input.files.length} documents...`);
+                setTimeout(() => {
+                    showToast("Ingestion complete. Vector DB updated.");
+                    input.value = ''; // Reset
+                }, 2000);
+            }
+        }
+
+        // --- Export Mock (FR-OUT-01) ---
+        function exportDocument() {
+            showToast("Generating Word Document...");
+            setTimeout(() => {
+                showToast("Proposal.docx downloaded successfully.");
+            }, 1500);
+        }
+
+        // --- Utilities ---
+        function showToast(message, isError = false) {
+            const toast = document.getElementById('toast');
+            const msgSpan = document.getElementById('toast-msg');
+            
+            msgSpan.innerText = message;
+            toast.className = isError ? 'toast' : 'toast toast-success';
+            
+            if(isError) toast.style.borderLeft = '4px solid var(--danger)';
+            else toast.style.borderLeft = '4px solid var(--success)';
+
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
